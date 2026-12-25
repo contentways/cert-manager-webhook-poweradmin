@@ -3,8 +3,8 @@ name: cert-manager-webhook-poweradmin
 description: cert-manager DNS01 webhook that solves ACME challenges through the Poweradmin API.
 type: application
 # version and appVersion follow the webhook release (releaser-pleaser updates them in the release PR)
-version: 0.1.0 # x-releaser-pleaser-version
-appVersion: 0.1.0 # x-releaser-pleaser-version
+version: 0.1.1 # x-releaser-pleaser-version
+appVersion: 0.1.1 # x-releaser-pleaser-version
 kubeVersion: ">=1.25.0-0"
 home: https://github.com/contentways/cert-manager-webhook-poweradmin
 icon: https://raw.githubusercontent.com/poweradmin/poweradmin/master/assets/logo.png

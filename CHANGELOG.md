@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.1.1](https://github.com/contentways/cert-manager-webhook-poweradmin/releases/tag/v0.1.1)
+
+### Bug Fixes
+
+- **ci**: dispatch tagged image and chart releases with GITHUB_TOKEN (#2)
+
 ## [v0.1.0](https://github.com/contentways/cert-manager-webhook-poweradmin/releases/tag/v0.1.0)
 
 ### Features
