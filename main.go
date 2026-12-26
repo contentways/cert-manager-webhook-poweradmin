@@ -1,5 +1,5 @@
 // Copyright (c) 2026 contentways
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 
 // Command webhook is a cert-manager DNS01 webhook solver for Poweradmin.
 package main
