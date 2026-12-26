@@ -96,6 +96,10 @@ spec:
           env:
             - name: GROUP_NAME
               value: {{ .Values.groupName | quote }}
+            - name: LEASE_NAME
+              value: {{ include "common.names.fullname" . | quote }}
+            - name: LEASE_NAMESPACE
+              value: {{ include "common.names.namespace" . | quote }}
             {{- if .Values.extraEnvVars }}
             {{- include "common.tplvalues.render" (dict "value" .Values.extraEnvVars "context" $) | nindent 12 }}
             {{- end }}

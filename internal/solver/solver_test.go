@@ -468,3 +468,53 @@ func TestInitializeReplacesTheKubeClient(t *testing.T) {
 		t.Error("Initialize kept the client of the first API server")
 	}
 }
+
+func TestPreserveTTLAndDisabledTXT(t *testing.T) {
+	s, api, url := newTestSolver(t, "example.com")
+	name := "_acme-challenge.example.com"
+	api.seed(1, fakeRRSet{Name: name, Type: "TXT", TTL: 600, Records: []fakeRecordEntry{{Content: "off", Disabled: true}}})
+	ch := challenge(t, baseConfig(url), name+".", "example.com.", "off")
+	if err := s.Present(ch); err == nil {
+		t.Fatal("disabled TXT accepted")
+	}
+	if err := s.CleanUp(ch); err != nil {
+		t.Fatal(err)
+	}
+	ch.Key = "active"
+	if err := s.Present(ch); err != nil {
+		t.Fatal(err)
+	}
+	rr, ok := api.rrset(1, name)
+	if !ok || rr.TTL != 600 || len(rr.Records) != 2 {
+		t.Fatalf("after Present: %+v", rr)
+	}
+	if err := s.CleanUp(ch); err != nil {
+		t.Fatal(err)
+	}
+	rr, ok = api.rrset(1, name)
+	if !ok || rr.TTL != 600 || len(rr.Records) != 1 || !rr.Records[0].Disabled || rr.Records[0].Content != "off" {
+		t.Fatalf("after cleanup: %+v", rr)
+	}
+}
+
+func TestClientTrustSettings(t *testing.T) {
+	s, _, url := newTestSolver(t, "example.com")
+	cfg := Config{BaseURL: url, CABundle: "invalid"}
+	if _, err := s.client(cfg, "test-key"); err == nil {
+		t.Fatal("invalid CA was ignored")
+	}
+	cfg.CABundle = ""
+	cfg.InsecureSkipVerify = true
+	custom, err := s.client(cfg, "test-key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.InsecureSkipVerify = false
+	normal, err := s.client(cfg, "test-key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if custom == normal {
+		t.Fatal("client cache ignored TLS settings")
+	}
+}
