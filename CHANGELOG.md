@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.2.0](https://github.com/contentways/cert-manager-webhook-poweradmin/releases/tag/v0.2.0)
+
+### Features
+
+- coordinate DNS challenges across replicas, preserve TXT state and expose metrics (#5)
+
 ## [v0.1.1](https://github.com/contentways/cert-manager-webhook-poweradmin/releases/tag/v0.1.1)
 
 ### Bug Fixes
