@@ -496,3 +496,25 @@ func TestPreserveTTLAndDisabledTXT(t *testing.T) {
 		t.Fatalf("after cleanup: %+v", rr)
 	}
 }
+
+func TestClientTrustSettings(t *testing.T) {
+	s, _, url := newTestSolver(t, "example.com")
+	cfg := Config{BaseURL: url, CABundle: "invalid"}
+	if _, err := s.client(cfg, "test-key"); err == nil {
+		t.Fatal("invalid CA was ignored")
+	}
+	cfg.CABundle = ""
+	cfg.InsecureSkipVerify = true
+	custom, err := s.client(cfg, "test-key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.InsecureSkipVerify = false
+	normal, err := s.client(cfg, "test-key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if custom == normal {
+		t.Fatal("client cache ignored TLS settings")
+	}
+}
