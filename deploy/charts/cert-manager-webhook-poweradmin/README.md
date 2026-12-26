@@ -248,5 +248,4 @@ dropped automatically (`global.compatibility.openshift.adaptSecurityContext`).
 
 ## License
 
-The chart is licensed under the Apache License 2.0. The webhook itself is licensed under the MIT
-license.
+The chart and webhook are licensed under the [Apache License 2.0](LICENSE).

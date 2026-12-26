@@ -18,8 +18,9 @@ FROM gcr.io/distroless/static-debian12:nonroot
 
 LABEL org.opencontainers.image.source="https://github.com/contentways/cert-manager-webhook-poweradmin" \
       org.opencontainers.image.description="cert-manager DNS01 webhook for Poweradmin" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.licenses="Apache-2.0"
 
+COPY LICENSE.md /licenses/webhook/LICENSE
 COPY --from=build /out/webhook /webhook
 USER 65532:65532
 ENTRYPOINT ["/webhook"]

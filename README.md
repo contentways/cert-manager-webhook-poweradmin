@@ -181,7 +181,7 @@ test answers the TXT queries from the Poweradmin API.
 
 ## License
 
-[MIT](LICENSE.md)
+[Apache License 2.0](LICENSE.md)
 
 ## Monitoring
 
