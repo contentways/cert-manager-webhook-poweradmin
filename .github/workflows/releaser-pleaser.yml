@@ -2,18 +2,14 @@ name: Releaser-pleaser
 on:
   push:
     branches: [main]
-  pull_request_target:
-    types:
-      - edited
-      - labeled
-      - unlabeled
+  workflow_dispatch:
 permissions: {}
 concurrency:
-  group: releaser-pleaser-${{ github.event_name }}
-  cancel-in-progress: ${{ github.event_name != 'push' }}
+  group: releaser-pleaser-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   releaser-pleaser:
-    if: github.repository == 'contentways/cert-manager-webhook-poweradmin'
+    if: github.repository == 'contentways/cert-manager-webhook-poweradmin' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
       issues: write

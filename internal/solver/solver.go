@@ -16,6 +16,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -46,7 +47,8 @@ const (
 
 // Solver is the Poweradmin DNS01 solver.
 type Solver struct {
-	kube kubernetes.Interface
+	kube                      kubernetes.Interface
+	leaseNamespace, leaseName string
 	// injected keeps a kube client from NewWithClient across Initialize.
 	injected bool
 
@@ -86,6 +88,10 @@ func (s *Solver) Name() string {
 
 // Initialize implements webhook.Solver.
 func (s *Solver) Initialize(kubeClientConfig *rest.Config, _ <-chan struct{}) error {
+	s.leaseNamespace, s.leaseName = os.Getenv("LEASE_NAMESPACE"), os.Getenv("LEASE_NAME")
+	if (s.leaseNamespace == "") != (s.leaseName == "") {
+		return errors.New("set both LEASE_NAMESPACE and LEASE_NAME")
+	}
 	if s.injected {
 		return nil
 	}
@@ -100,7 +106,8 @@ func (s *Solver) Initialize(kubeClientConfig *rest.Config, _ <-chan struct{}) er
 // Present adds the challenge key to the TXT RRset of ResolvedFQDN. Other
 // values in the RRset, such as the key of a concurrent challenge for the same
 // name, are kept, and presenting the same key twice is a no-op.
-func (s *Solver) Present(ch *v1alpha1.ChallengeRequest) error {
+func (s *Solver) Present(ch *v1alpha1.ChallengeRequest) (err error) {
+	defer func() { observe("present", err) }()
 	ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
 	defer cancel()
 
@@ -111,6 +118,11 @@ func (s *Solver) Present(ch *v1alpha1.ChallengeRequest) error {
 
 	unlock := s.lock(target.key())
 	defer unlock()
+	release, err := s.acquireLease(ctx)
+	if err != nil {
+		return err
+	}
+	defer release()
 
 	for attempt := 1; ; attempt++ {
 		rrset, err := target.get(ctx)
@@ -125,7 +137,11 @@ func (s *Solver) Present(ch *v1alpha1.ChallengeRequest) error {
 		ttl := target.cfg.ttl()
 		var records []poweradmin.RRSetRecord
 		if rrset != nil {
+			ttl = rrset.TTL
 			records = rrset.Records
+			if slices.ContainsFunc(records, func(r poweradmin.RRSetRecord) bool { return r.Disabled && sameValue(r.Content, ch.Key) }) {
+				return errors.New("matching TXT record is disabled")
+			}
 		}
 		records = append(slices.Clone(records), poweradmin.RRSetRecord{Content: ch.Key})
 		if err := target.put(ctx, ttl, records); err != nil {
@@ -154,7 +170,8 @@ func (s *Solver) Present(ch *v1alpha1.ChallengeRequest) error {
 // the Challenge's finalizer, and with it the Challenge and its namespace,
 // forever. CleanUp then logs the reason and succeeds; transient errors are
 // still returned so cert-manager retries.
-func (s *Solver) CleanUp(ch *v1alpha1.ChallengeRequest) error {
+func (s *Solver) CleanUp(ch *v1alpha1.ChallengeRequest) (err error) {
+	defer func() { observe("cleanup", err) }()
 	ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
 	defer cancel()
 
@@ -170,6 +187,11 @@ func (s *Solver) CleanUp(ch *v1alpha1.ChallengeRequest) error {
 
 	unlock := s.lock(target.key())
 	defer unlock()
+	release, err := s.acquireLease(ctx)
+	if err != nil {
+		return err
+	}
+	defer release()
 
 	for attempt := 1; ; attempt++ {
 		rrset, err := target.get(ctx)
@@ -181,7 +203,7 @@ func (s *Solver) CleanUp(ch *v1alpha1.ChallengeRequest) error {
 		}
 
 		remaining := slices.DeleteFunc(slices.Clone(rrset.Records), func(r poweradmin.RRSetRecord) bool {
-			return sameValue(r.Content, ch.Key)
+			return !r.Disabled && sameValue(r.Content, ch.Key)
 		})
 		if len(remaining) == 0 {
 			if _, err := target.client.RRSet.Delete(ctx, target.zone.ID, target.name, recordType); err != nil && !poweradmin.IsNotFound(err) {
@@ -341,16 +363,19 @@ func (s *Solver) client(cfg Config, apiKey string) (*poweradmin.Client, error) {
 		poweradmin.WithAPIKey(apiKey),
 		poweradmin.WithRetry(3),
 	}
+	client := http.Client{Timeout: requestTimeout}
 	switch {
 	case cfg.CABundle != "" || cfg.InsecureSkipVerify:
 		hc, err := httpClientFor(cfg)
 		if err != nil {
 			return nil, err
 		}
-		opts = append(opts, poweradmin.WithHTTPClient(hc))
+		client = *hc
 	case s.httpClient != nil:
-		opts = append(opts, poweradmin.WithHTTPClient(s.httpClient))
+		client = *s.httpClient
 	}
+	client.Transport = InstrumentTransport(client.Transport)
+	opts = append(opts, poweradmin.WithHTTPClient(&client))
 
 	c, err := poweradmin.NewClient(opts...)
 	if err != nil {
@@ -436,7 +461,7 @@ func normalize(name string) string {
 
 func containsValue(records []poweradmin.RRSetRecord, value string) bool {
 	return slices.ContainsFunc(records, func(r poweradmin.RRSetRecord) bool {
-		return sameValue(r.Content, value)
+		return !r.Disabled && sameValue(r.Content, value)
 	})
 }
 

@@ -96,7 +96,7 @@ spec:
 | `baseURL` | yes | Poweradmin URL without `/api`, e.g. `https://dns.example.com` |
 | `apiKeySecretRef.name` | yes | Secret with the API key |
 | `apiKeySecretRef.key` | yes | Key in the Secret |
-| `ttl` | no | TTL of the TXT record in seconds, default `120` |
+| `ttl` | no | TTL for new TXT RRsets in seconds, default `120` |
 | `zone` | no | Poweradmin zone to write to; by default the zone cert-manager found, then its parent zones |
 | `caBundle` | no | PEM CA certificates for a Poweradmin behind an internal CA |
 | `insecureSkipVerify` | no | Skip TLS verification, for testing only |
@@ -182,3 +182,22 @@ test answers the TXT queries from the Poweradmin API.
 ## License
 
 [MIT](LICENSE.md)
+
+## Monitoring
+
+Scrape `/metrics` on the authenticated Kubernetes API server of the webhook.
+`poweradmin_cert_manager_operations_total` counts actions by result.
+`poweradmin_cert_manager_api_request_duration_seconds` measures HTTP response latency by method and status code.
+
+## Concurrent challenges
+
+The chart provisions one Lease per release. All replicas serialize TXT mutations
+across zones. The service account needs only get and update on that Lease.
+A crashed holder expires after 60 seconds. Keep node clocks synchronized.
+Manual installations must pre-create a Lease and set both `LEASE_NAME` and
+`LEASE_NAMESPACE` for multiple replicas. Setting only one variable
+prevents initialization. With neither set, locking is process-local.
+Other writers and old replicas during upgrades do not participate.
+
+Existing RRsets keep their TTL. A disabled challenge value alone causes Present
+to fail and is left untouched by CleanUp.
