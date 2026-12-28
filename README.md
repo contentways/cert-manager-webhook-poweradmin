@@ -201,3 +201,13 @@ Other writers and old replicas during upgrades do not participate.
 
 Existing RRsets keep their TTL. A disabled challenge value alone causes Present
 to fail and is left untouched by CleanUp.
+
+## Dependency releases
+
+Use `fix(deps): upgrade <module> to <version>` for runtime updates and
+squash with the PR title as the commit subject. This triggers a patch
+release proposal. Use `feat:` or a breaking change when appropriate.
+For test-only or tooling updates, use `chore(deps-dev):`.
+
+The PR title workflow checks new and updated Go module versions used by
+the webhook binary. It excludes dependencies used only by tests or tools.
