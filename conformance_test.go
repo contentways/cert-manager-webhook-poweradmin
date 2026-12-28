@@ -16,7 +16,7 @@ import (
 	"time"
 
 	acmetest "github.com/cert-manager/cert-manager/test/acme"
-	"github.com/contentways/poweradmin-go/v4/poweradmin"
+	"github.com/contentways/poweradmin-go/v5/poweradmin"
 	"github.com/miekg/dns"
 
 	"github.com/contentways/cert-manager-webhook-poweradmin/internal/solver"
