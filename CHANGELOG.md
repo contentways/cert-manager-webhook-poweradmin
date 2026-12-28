@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.2.1](https://github.com/contentways/cert-manager-webhook-poweradmin/releases/tag/v0.2.1)
+
+### Bug Fixes
+
+- **deps**: release poweradmin-go v5.0.0 and guard runtime dependency updates (#9)
+
 ## [v0.2.0](https://github.com/contentways/cert-manager-webhook-poweradmin/releases/tag/v0.2.0)
 
 ### Features
