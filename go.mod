@@ -4,7 +4,7 @@ go 1.26.3
 
 require (
 	github.com/cert-manager/cert-manager v1.21.3
-	github.com/contentways/poweradmin-go/v4 v4.2.1
+	github.com/contentways/poweradmin-go/v5 v5.0.0
 	github.com/miekg/dns v1.1.73
 	github.com/prometheus/client_golang v1.24.0
 	k8s.io/api v0.37.1
